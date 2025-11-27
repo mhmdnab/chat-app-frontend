@@ -1,4 +1,14 @@
-import { Component, For, Match, Show, Switch, createEffect, createMemo, createSignal, onCleanup } from "solid-js";
+import {
+  Component,
+  For,
+  Match,
+  Show,
+  Switch,
+  createEffect,
+  createMemo,
+  createSignal,
+  onCleanup,
+} from "solid-js";
 import { io, Socket } from "socket.io-client";
 import axios from "axios";
 import "./styles/tailwind.css";
@@ -22,15 +32,20 @@ export type Room = {
   members: string[];
 };
 
-const API_URL = "http://localhost:4000";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000";
 
 const App: Component = () => {
-  const [user, setUser] = createSignal<{ username: string; sessionId: string } | null>(null);
+  const [user, setUser] = createSignal<{
+    username: string;
+    sessionId: string;
+  } | null>(null);
   const [socket, setSocket] = createSignal<Socket | null>(null);
   const [rooms, setRooms] = createSignal<Room[]>([]);
   const [selectedRoom, setSelectedRoom] = createSignal<string | null>(null);
   const [selectedDM, setSelectedDM] = createSignal<string | null>(null);
-  const [messageStore, setMessageStore] = createSignal<Record<string, ChatMessage[]>>({});
+  const [messageStore, setMessageStore] = createSignal<
+    Record<string, ChatMessage[]>
+  >({});
   const [messages, setMessages] = createSignal<ChatMessage[]>([]);
   const [onlineUsers, setOnlineUsers] = createSignal<string[]>([]);
   const [roomUsers, setRoomUsers] = createSignal<Record<string, string[]>>({});
@@ -50,7 +65,7 @@ const App: Component = () => {
 
   const connectSocket = (username: string, sessionId: string) => {
     const s = io(API_URL, {
-      query: { username, sessionId }
+      query: { username, sessionId },
     });
 
     s.on("message", (msg: ChatMessage) => {
@@ -58,7 +73,7 @@ const App: Component = () => {
       if (!key) return;
       setMessageStore((prev) => ({
         ...prev,
-        [key]: [...(prev[key] || []), msg]
+        [key]: [...(prev[key] || []), msg],
       }));
     });
 
@@ -70,46 +85,65 @@ const App: Component = () => {
       const key = `dm:${other}`;
       setMessageStore((prev) => ({
         ...prev,
-        [key]: [...(prev[key] || []), msg]
+        [key]: [...(prev[key] || []), msg],
       }));
       if (!directList().includes(other)) {
         setDirectList((prev) => [...prev, other]);
       }
     });
 
-    s.on("typing", (data: { roomId?: string; sender: string; to?: string; isPrivate?: boolean }) => {
-      const key = data.isPrivate
-        ? `dm:${data.sender}`
-        : data.roomId
+    s.on(
+      "typing",
+      (data: {
+        roomId?: string;
+        sender: string;
+        to?: string;
+        isPrivate?: boolean;
+      }) => {
+        const key = data.isPrivate
+          ? `dm:${data.sender}`
+          : data.roomId
           ? `room:${data.roomId}`
           : "";
-      if (!key) return;
-      setTypingMap((prev) => {
-        const list = new Set(prev[key] || []);
-        list.add(data.sender);
-        return { ...prev, [key]: Array.from(list) };
-      });
-    });
+        if (!key) return;
+        setTypingMap((prev) => {
+          const list = new Set(prev[key] || []);
+          list.add(data.sender);
+          return { ...prev, [key]: Array.from(list) };
+        });
+      }
+    );
 
-    s.on("stop_typing", (data: { roomId?: string; sender: string; to?: string; isPrivate?: boolean }) => {
-      const key = data.isPrivate
-        ? `dm:${data.sender}`
-        : data.roomId
+    s.on(
+      "stop_typing",
+      (data: {
+        roomId?: string;
+        sender: string;
+        to?: string;
+        isPrivate?: boolean;
+      }) => {
+        const key = data.isPrivate
+          ? `dm:${data.sender}`
+          : data.roomId
           ? `room:${data.roomId}`
           : "";
-      if (!key) return;
-      setTypingMap((prev) => {
-        const list = new Set(prev[key] || []);
-        list.delete(data.sender);
-        return { ...prev, [key]: Array.from(list) };
-      });
-    });
+        if (!key) return;
+        setTypingMap((prev) => {
+          const list = new Set(prev[key] || []);
+          list.delete(data.sender);
+          return { ...prev, [key]: Array.from(list) };
+        });
+      }
+    );
 
     s.on("online_users", (users: string[]) => setOnlineUsers(users));
 
-    s.on("room_users", ({ roomId, users }: { roomId: string; users: string[] }) => {
-      setRoomUsers((prev) => ({ ...prev, [roomId]: users }));
-    });
+    s.on(
+      "room_users",
+      ({ roomId, users }: { roomId: string; users: string[] }) => {
+        setRoomUsers((prev) => ({ ...prev, [roomId]: users }));
+      }
+    );
 
     setSocket(s);
     onCleanup(() => s.disconnect());
@@ -136,7 +170,9 @@ const App: Component = () => {
   };
 
   const loadDirectMessages = async (other: string) => {
-    const res = await axios.get(`${API_URL}/private/${user()?.username}/${other}`);
+    const res = await axios.get(
+      `${API_URL}/private/${user()?.username}/${other}`
+    );
     const msgs: ChatMessage[] = res.data;
     const key = `dm:${other}`;
     setMessageStore((prev) => ({ ...prev, [key]: msgs }));
@@ -148,7 +184,10 @@ const App: Component = () => {
     setSelectedDM(null);
     setSelectedRoom(roomId);
     if (prevRoom && prevRoom !== roomId) {
-      socket()?.emit("leave_room", { roomId: prevRoom, username: user()!.username });
+      socket()?.emit("leave_room", {
+        roomId: prevRoom,
+        username: user()!.username,
+      });
     }
     socket()?.emit("join_room", { roomId, username: user()!.username });
     await loadRoomMessages(roomId);
@@ -175,13 +214,13 @@ const App: Component = () => {
       socket()?.emit("message", {
         roomId: selectedRoom(),
         content,
-        sender: user()!.username
+        sender: user()!.username,
       });
     } else if (selectedDM()) {
       socket()?.emit("private_message", {
         to: selectedDM(),
         content,
-        sender: user()!.username
+        sender: user()!.username,
       });
     }
   };
@@ -191,13 +230,13 @@ const App: Component = () => {
     if (selectedRoom()) {
       socket()?.emit(isTyping ? "typing" : "stop_typing", {
         roomId: selectedRoom(),
-        sender: user()!.username
+        sender: user()!.username,
       });
     } else if (selectedDM()) {
       socket()?.emit(isTyping ? "typing" : "stop_typing", {
         isPrivate: true,
         to: selectedDM(),
-        sender: user()!.username
+        sender: user()!.username,
       });
     }
   };
@@ -252,8 +291,8 @@ const App: Component = () => {
                     selectedRoom()
                       ? roomUsers()[selectedRoom()!] || []
                       : selectedDM()
-                        ? [user()!.username, selectedDM()!]
-                        : []
+                      ? [user()!.username, selectedDM()!]
+                      : []
                   }
                 />
               </div>
