@@ -1,0 +1,32 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  background-color: #0d0d0d;
+}
+
+body {
+  @apply bg-background text-white antialiased;
+}
+
+.glass {
+  @apply bg-background/80 backdrop-blur-lg shadow-soft;
+}
+
+.bubble-incoming {
+  @apply bg-gray-800 text-gray-100;
+}
+
+.bubble-outgoing {
+  @apply bg-accent-soft text-white;
+}
+
+.scrollbar::-webkit-scrollbar {
+  width: 8px;
+}
+
+.scrollbar::-webkit-scrollbar-thumb {
+  @apply bg-gray-700 rounded-full;
+}
