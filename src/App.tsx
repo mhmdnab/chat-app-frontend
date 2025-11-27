@@ -32,7 +32,8 @@ export type Room = {
   members: string[];
 };
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000";
+const API_URL =
+  import.meta.env.VITE_API_URL || "https://chat-app-backend-ek3u.onrender.com";
 
 const App: Component = () => {
   const [user, setUser] = createSignal<{
